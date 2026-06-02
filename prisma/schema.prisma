@@ -1,0 +1,171 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  MANAGER
+  CASHIER
+  WAITER
+}
+
+enum ProductType {
+  FOOD
+  DRINK
+  COMBO
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  CANCELLED
+}
+
+enum InventoryAction {
+  IMPORT
+  ORDER
+  WASTE
+}
+
+model User {
+  id         Int     @id @default(autoincrement())
+  name       String
+  email      String  @unique
+  password   String
+  role       Role    @default(CASHIER)
+  isVerified Boolean @default(false)
+
+  orders Order[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Category {
+  id       Int       @id @default(autoincrement())
+  name     String
+  products Product[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Product {
+  id    Int         @id @default(autoincrement())
+  name  String
+  price Decimal     @db.Decimal(10, 2)
+  type  ProductType
+
+  categoryId Int
+  category   Category @relation(fields: [categoryId], references: [id])
+
+  recipes Recipe[]
+
+  comboParent ComboItem[] @relation("ComboProduct")
+  comboChild  ComboItem[] @relation("ComboChild")
+
+  orderItems OrderItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Ingredient {
+  id       Int     @id @default(autoincrement())
+  name     String
+  unit     String
+  stockQty Decimal @db.Decimal(10, 2)
+
+  recipes Recipe[]
+
+  inventoryLogs InventoryLog[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Recipe {
+  id Int @id @default(autoincrement())
+
+  productId    Int
+  ingredientId Int
+
+  quantity Decimal @db.Decimal(10, 2)
+
+  product Product @relation(fields: [productId], references: [id])
+
+  ingredient Ingredient @relation(fields: [ingredientId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ComboItem {
+  id Int @id @default(autoincrement())
+
+  comboId   Int
+  productId Int
+
+  qty Int @default(1)
+
+  combo Product @relation("ComboProduct", fields: [comboId], references: [id])
+
+  product Product @relation("ComboChild", fields: [productId], references: [id])
+}
+
+model Order {
+  id Int @id @default(autoincrement())
+
+  userId Int
+
+  total Decimal @db.Decimal(10, 2)
+
+  status OrderStatus @default(PENDING)
+
+  user User @relation(fields: [userId], references: [id])
+
+  orderItems OrderItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model OrderItem {
+  id Int @id @default(autoincrement())
+
+  orderId   Int
+  productId Int
+
+  quantity Int
+
+  price Decimal @db.Decimal(10, 2)
+
+  order Order @relation(fields: [orderId], references: [id])
+
+  product Product @relation(fields: [productId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model InventoryLog {
+  id Int @id @default(autoincrement())
+
+  ingredientId Int
+
+  action InventoryAction
+
+  quantity Decimal @db.Decimal(10, 2)
+
+  note String?
+
+  ingredient Ingredient @relation(fields: [ingredientId], references: [id])
+
+  createdAt DateTime @default(now())
+}
